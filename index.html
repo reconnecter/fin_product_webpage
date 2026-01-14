@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>理财产品列表</title>
+  <style>
+    :root{--bg:#f6f8fb;--card:#fff;--muted:#6b7280;--accent:#0f6ef4;--danger:#dc2626}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'PingFang SC','Noto Sans CJK SC',"Helvetica Neue",Arial;margin:0;background:var(--bg);color:#111}
+    .container{max-width:1100px;margin:36px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px}
+    h1{font-size:20px;margin:0}
+    .card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 6px 20px rgba(15,30,60,0.06)}
+    .controls{display:flex;gap:8px;align-items:center}
+    input[type=search]{padding:8px 12px;border-radius:8px;border:1px solid #e6e9ef}
+    select{padding:8px 10px;border-radius:8px;border:1px solid #e6e9ef}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #f0f2f6}
+    th{background:transparent;font-weight:600;color:var(--muted);font-size:13px;user-select:none;cursor:pointer}
+    th .sort-indicator{margin-left:8px;font-size:12px;color:var(--muted)}
+    a.product-link{color:var(--accent);text-decoration:none;cursor:pointer}
+    .risk{display:inline-block;padding:6px 8px;border-radius:999px;font-weight:600;font-size:13px}
+    .risk.R1{background:#ecfdf5;color:#065f46}
+    .risk.R2{background:#f0f9ff;color:#0f766e}
+    .risk.R3{background:#fffbeb;color:#92400e}
+    .risk.R4{background:#fff7ed;color:#9a3412}
+    .risk.R5{background:#fff1f2;color:#991b1b}
+    .badge{display:inline-block;padding:6px 8px;border-radius:999px;font-weight:600;font-size:13px}
+    .badge.yes{background:#ecfdf5;color:#065f46}
+    .badge.no{background:#f3f4f6;color:#6b7280}
+    .local-time{position:fixed;left:12px;bottom:12px;background:rgba(255,255,255,0.95);padding:8px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(15,30,60,0.06);font-size:13px;color:#111}
+    @media (max-width:760px){
+      table thead{display:none}
+      table,tbody,tr,td{display:block;width:100%}
+      tr{margin-bottom:12px}
+      td{padding:8px;border-bottom:none}
+      td::before{content:attr(data-label);font-weight:600;display:block;color:var(--muted);margin-bottom:6px}
+      .local-time{left:8px;bottom:8px;font-size:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>理财产品列表（网页设计作业）</h1>
+      <div class="controls" aria-hidden="false">
+        <label for="search-by">搜索依据：</label>
+        <select id="search-by" aria-label="选择搜索依据">
+          <option value="name">产品名称</option>
+          <option value="type">产品类型</option>
+          <option value="issuer">发行机构</option>
+        </select>
+        <input id="filter" type="search" placeholder="输入关键字后按下回车或稍作等待">
+      </div>
+    </header>
+
+    <section class="card" id="list-card">
+      <table aria-label="理财产品列表（网页设计作业，切勿当真）" id="product-table">
+        <thead>
+          <tr>
+            <th data-key="name">产品名称 <span class="sort-indicator" aria-hidden="true"></span></th>
+            <th data-key="type">产品类型 <span class="sort-indicator" aria-hidden="true"></span></th>
+            <th data-key="issuer">发行机构 <span class="sort-indicator" aria-hidden="true"></span></th>
+            <th data-key="start">申购开始时间 <span class="sort-indicator" aria-hidden="true"></span></th>
+            <th data-key="end">申购结束时间 <span class="sort-indicator" aria-hidden="true"></span></th>
+            <th data-key="open">当前在申购时间内 <span class="sort-indicator" aria-hidden="true"></span></th>
+            <th data-key="risk">风险等级 <span class="sort-indicator" aria-hidden="true"></span></th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <!-- JS will render rows -->
+        </tbody>
+      </table>
+    </section>
+
+    <p style="margin-top:12px;color:var(--muted);font-size:13px">风险等级展示为：R1‑低风险、R2‑中低风险、R3‑中风险、R4‑中高风险、R5‑高风险。点击产品名称会在新窗口打开该产品的详细介绍。</p>
+  </div>
+
+  <div id="local-time" class="local-time" aria-live="polite">本地时间：--</div>
+
+  <script>
+    // 示例数据（真实项目应由后端提供 API）
+    const products = [
+      {
+        id: 'p001',
+        name: '结构性存款P001',
+        type: '存款',
+        issuer: '××银行',
+        start: '2026-01-01T00:00:00',
+        end:   '2026-01-31T19:00:00',
+        risk: 'R1',
+        url: 'https://example.com/p001',
+        desc: '结构性存款，保本搏收益。本机构未按规定参加存款保险，本机构吸收的本外币存款不按《存款保险条例》受到保护。事实上，本机构甚至不存在。'
+      },
+      {
+        id: 'p002',
+        name: '钱钱钱货币基金',
+        type: '货币型',
+        issuer: '欠发达基金',
+        start: '2026-02-01T10:30:00',
+        end:   '2026-02-28T16:00:00',
+        risk: 'R2',
+        url: 'https://example.com/p002',
+        desc: '余×宝竞品。Why let those newcomers named Internet Finance have all the fun?'
+      },
+      {
+        id: 'p003',
+        name: '鬼叫你买基金',
+        type: '偏股型',
+        issuer: '眉友资本',
+        start: '2026-03-05T09:00:00',
+        end:   '2026-04-05T23:59:59',
+        risk: 'R4',
+        url: 'https://example.com/p003',
+        desc: '老爷爷/老奶奶，您今年高寿啊？要不是你们都没有听说过ETF，我们从哪里赚那么多管理费呢:P'
+      },
+      {
+        id: 'p004',
+        name: '美股大盘ETF',
+        type: '偏股型',
+        issuer: '阳交易所',
+        start: '2025-03-05T09:00:00',
+        end:   '2999-12-31T23:59:59',
+        risk: 'R3',
+        url: 'https://example.com/p004',
+        desc: '撇开外汇管制不谈，这个产品还挺合规的。吧。'
+      },
+      {
+        id: 'p005',
+        name: '××期货',
+        type: '激进型',
+        issuer: '梅仁耀产品',
+        start: '2026-01-01T09:00:00',
+        end:   '2026-04-30T23:59:59',
+        risk: 'R5',
+        url: 'https://example.com/p005',
+        desc: '用于在赌博不合法的国家和地区替代赌博，只是有点用力过猛——期货市场比任何一个赌盘都要刺激，除非你玩的是俄×斯轮盘。事实上，如果你爱惜生命的话，这三个东西都不碰为妙。'
+      }
+    ];
+
+    const riskMap = { R1: '低风险', R2: '中低风险', R3: '中风险', R4: '中高风险', R5: '高风险' };
+    const riskOrder = {R1:1,R2:2,R3:3,R4:4,R5:5};
+
+    const tableBody = document.getElementById('table-body');
+    const filterInput = document.getElementById('filter');
+    const searchBy = document.getElementById('search-by');
+    const headers = Array.from(document.querySelectorAll('th[data-key]'));
+    const localTimeEl = document.getElementById('local-time');
+
+    function formatDateTime(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '-';
+      const Y = d.getFullYear();
+      const M = String(d.getMonth()+1).padStart(2,'0');
+      const D = String(d.getDate()).padStart(2,'0');
+      const h = String(d.getHours()).padStart(2,'0');
+      const m = String(d.getMinutes()).padStart(2,'0');
+      const s = String(d.getSeconds()).padStart(2,'0');
+      return `${Y}-${M}-${D} ${h}:${m}:${s}`;
+    }
+
+    function isCurrentlyOpen(p, nowMs = Date.now()){
+      const s = Date.parse(p.start) || 0;
+      const e = Date.parse(p.end) || 0;
+      return nowMs >= s && nowMs <= e;
+    }
+
+    function renderRows(list){
+      tableBody.innerHTML = '';
+      const now = Date.now();
+      for (const p of list) {
+        const tr = document.createElement('tr');
+
+        const tdName = document.createElement('td');
+        tdName.setAttribute('data-label','产品名称');
+        const a = document.createElement('a');
+        a.textContent = p.name;
+        a.href = '#';
+        a.className = 'product-link';
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          openDetailWindow(p);
+        });
+        tdName.appendChild(a);
+
+        const tdType = document.createElement('td'); tdType.setAttribute('data-label','产品类型'); tdType.textContent = p.type;
+        const tdIssuer = document.createElement('td'); tdIssuer.setAttribute('data-label','发行机构'); tdIssuer.textContent = p.issuer;
+        const tdStart = document.createElement('td'); tdStart.setAttribute('data-label','申购开始时间'); tdStart.textContent = formatDateTime(p.start);
+        const tdEnd = document.createElement('td'); tdEnd.setAttribute('data-label','申购结束时间'); tdEnd.textContent = formatDateTime(p.end);
+
+        const tdOpen = document.createElement('td'); tdOpen.setAttribute('data-label','当前在申购时间内');
+        const openNow = isCurrentlyOpen(p, now);
+        const spanOpen = document.createElement('span'); spanOpen.className = 'badge ' + (openNow ? 'yes' : 'no');
+        spanOpen.textContent = openNow ? '是' : '否';
+        tdOpen.appendChild(spanOpen);
+
+        const tdRisk = document.createElement('td'); tdRisk.setAttribute('data-label','风险等级');
+        const spanRisk = document.createElement('span'); spanRisk.className = 'risk ' + (p.risk || 'R3');
+        spanRisk.textContent = `${p.risk} · ${riskMap[p.risk] || p.risk}`;
+        tdRisk.appendChild(spanRisk);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdType);
+        tr.appendChild(tdIssuer);
+        tr.appendChild(tdStart);
+        tr.appendChild(tdEnd);
+        tr.appendChild(tdOpen);
+        tr.appendChild(tdRisk);
+
+        tableBody.appendChild(tr);
+      }
+    }
+
+    function openDetailWindow(product) {
+      const websiteButton = product.url ? `<p><a href="${escapeHtml(product.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:12px;padding:10px 14px;border-radius:8px;text-decoration:none;border:1px solid #e6e9ef;">点击跳转官网了解详情</a></p>` : '';
+
+      const content = `<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>${escapeHtml(product.name)} - 产品详情</title>
+  <style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'PingFang SC',"Noto Sans CJK SC",Arial;margin:18px;color:#111} .box{max-width:880px;margin:0 auto;background:#fff;padding:18px;border-radius:10px;box-shadow:0 6px 20px rgba(15,30,60,0.06)} h1{margin:0 0 8px;font-size:20px} p.meta{color:#6b7280;margin:6px 0} a.btn{background:#0f6ef4;color:#fff;padding:10px 14px;border-radius:8px;text-decoration:none;display:inline-block}</style>
+</head>
+<body>
+  <div class="box">
+    <h1>${escapeHtml(product.name)}</h1>
+    <p class="meta">产品类型：${escapeHtml(product.type)}　|　发行机构：${escapeHtml(product.issuer)}</p>
+    <p>申购开始：<strong>${formatDateTime(product.start)}</strong></p>
+    <p>申购结束：<strong>${formatDateTime(product.end)}</strong></p>
+    <p>风险等级：<strong>${product.risk} · ${riskMap[product.risk] || ''}</strong></p>
+    <hr>
+    <p>${escapeHtml(product.desc || '无详细介绍')}</p>
+    ${websiteButton}
+    <p style="margin-top:18px;color:#6b7280">此页面为客户端生成的演示详情页。真实项目中应由后端生成独立详情页或提供 API。这是作业，仅供娱乐，也算是一个警钟：有了AI，用不了几分钟就能生成看起来“很像一回事”的网站骗人。以后所有人都得更加注意防诈了。</p>
+    <p><a href="#" onclick="window.close();return false;">关闭窗口</a></p>
+  </div>
+</body>
+</html>`;
+
+      const blob = new Blob([content], {type: 'text/html'});
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+      setTimeout(()=>URL.revokeObjectURL(url), 60*1000);
+    }
+
+    function escapeHtml(s){
+      return String(s)
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&#39;');
+    }
+
+    // 搜索/过滤（按选择的字段）
+    let filterTimer = null;
+    function applyFilter() {
+      const q = filterInput.value.trim().toLowerCase();
+      const by = searchBy.value;
+      if (!q) return renderRows(products);
+      const filtered = products.filter(p => (
+        (p[by] || '').toString().toLowerCase().includes(q)
+      ));
+      renderRows(filtered);
+    }
+    filterInput.addEventListener('input', () => {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(applyFilter, 350);
+    });
+    filterInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') applyFilter(); });
+
+    // 排序逻辑
+    let currentSort = {key: null, dir: 1}; // dir: 1 升序, -1 降序
+
+    function clearIndicators() {
+      headers.forEach(h => {
+        const ind = h.querySelector('.sort-indicator');
+        if (ind) ind.textContent = '';
+      });
+    }
+
+    function sortBy(key){
+      if (currentSort.key === key) currentSort.dir *= -1; else { currentSort.key = key; currentSort.dir = 1; }
+
+      const list = Array.from(products);
+      list.sort((a,b) => {
+        const va = a[key] || '';
+        const vb = b[key] || '';
+        if (key === 'start' || key === 'end') {
+          const da = Date.parse(va) || 0;
+          const db = Date.parse(vb) || 0;
+          return (da - db) * currentSort.dir;
+        }
+        if (key === 'risk') {
+          const ra = riskOrder[va] || 99;
+          const rb = riskOrder[vb] || 99;
+          return (ra - rb) * currentSort.dir;
+        }
+        if (key === 'open') {
+          const now = Date.now();
+          const oa = isCurrentlyOpen(a, now) ? 1 : 0;
+          const ob = isCurrentlyOpen(b, now) ? 1 : 0;
+          return (oa - ob) * currentSort.dir;
+        }
+        return va.toString().localeCompare(vb.toString(), undefined, {numeric:true}) * currentSort.dir;
+      });
+
+      clearIndicators();
+      const th = headers.find(h => h.getAttribute('data-key') === key);
+      if (th) {
+        const ind = th.querySelector('.sort-indicator');
+        if (ind) ind.textContent = currentSort.dir === 1 ? '▲' : '▼';
+      }
+
+      renderRows(list);
+    }
+
+    headers.forEach(h => {
+      h.addEventListener('click', () => {
+        sortBy(h.getAttribute('data-key'));
+      });
+    });
+
+    // 本地时间显示（从浏览器获取）
+    function updateLocalTime(){
+      const now = new Date();
+      localTimeEl.textContent = '本地时间：' + formatDateTime(now.toISOString());
+    }
+    updateLocalTime();
+    setInterval(updateLocalTime, 1000);
+
+    // 初始渲染
+    renderRows(products);
+  </script>
+</body>
+</html>
